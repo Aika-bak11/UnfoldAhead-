@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   MessageSquare, 
   Users, 
@@ -13,7 +13,11 @@ import {
   Sparkles,
   ArrowRight,
   Star,
-  Check
+  Check,
+  Instagram,
+  Send,
+  Menu,
+  X
 } from "lucide-react"
 
 // Color constants
@@ -22,9 +26,67 @@ const PUCE = "#CC8899"
 const PUCE_LIGHT = "#E8B4C4"
 const PUCE_DARK = "#A86B7D"
 
+// Web3Forms Access Key
+const WEB3FORMS_KEY = "6341a3c0-4633-4378-a640-e44d892afc99"
+
+interface UserData {
+  name: string
+  email: string
+  goal: string
+}
+
 export default function UnfoldLandingPage() {
+  const [isRegistered, setIsRegistered] = useState(false)
+  const [userData, setUserData] = useState<UserData | null>(null)
+  const [showThankYou, setShowThankYou] = useState(false)
+
+  // Chatbase integration - only loads after registration
+  useEffect(() => {
+    if (isRegistered) {
+      // Inject Chatbase script only when user is registered
+      const existingScript = document.getElementById("6LPyGo1al_JSHBKAjmyOK")
+      if (!existingScript) {
+        const script = document.createElement("script")
+        script.src = "https://www.chatbase.co/embed.min.js"
+        script.id = "6LPyGo1al_JSHBKAjmyOK"
+        script.setAttribute("domain", "www.chatbase.co")
+        script.defer = true
+        document.body.appendChild(script)
+      }
+    }
+
+    return () => {
+      // Cleanup on unmount
+      const script = document.getElementById("6LPyGo1al_JSHBKAjmyOK")
+      if (script) {
+        script.remove()
+      }
+    }
+  }, [isRegistered])
+
+  const handleRegistration = (data: UserData) => {
+    setUserData(data)
+    setShowThankYou(true)
+    setTimeout(() => {
+      setShowThankYou(false)
+      setIsRegistered(true)
+    }, 2000)
+  }
+
+  if (isRegistered && userData) {
+    return <MentorDashboard userData={userData} onLogout={() => setIsRegistered(false)} />
+  }
+
   return (
     <div className="min-h-screen bg-[#FAEBD7]">
+      {/* Thank you notification */}
+      {showThankYou && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-[#CC8899] text-[#FAEBD7] px-6 py-3 rounded-full shadow-lg flex items-center gap-2 animate-bounce">
+          <Check className="w-5 h-5" />
+          <span className="font-medium">Welcome to Unfold! Preparing your dashboard...</span>
+        </div>
+      )}
+
       {/* Decorative background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         {/* Wavy lines pattern */}
@@ -45,11 +107,206 @@ export default function UnfoldLandingPage() {
       <FeaturesGrid />
       <SkillsMapSection />
       <FAQSection />
-      <JoinSection />
+      <JoinSection onRegister={handleRegistration} />
       <Footer />
     </div>
   )
 }
+
+// ============== MENTOR DASHBOARD ==============
+function MentorDashboard({ userData, onLogout }: { userData: UserData; onLogout: () => void }) {
+  const [selectedMentor, setSelectedMentor] = useState<string | null>("Kristina")
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const mentors = [
+    {
+      name: "Kristina",
+      role: "Situation Master",
+      avatar: "K",
+      specialty: "Interview Prep & Conflict Resolution"
+    },
+    {
+      name: "Malik",
+      role: "Cultural Translator",
+      avatar: "M",
+      specialty: "Professional Communication Styles"
+    },
+    {
+      name: "Assel",
+      role: "Career Navigator",
+      avatar: "A",
+      specialty: "Opportunity Radar & Job Search"
+    }
+  ]
+
+  return (
+    <div className="min-h-screen bg-[#FAEBD7] flex">
+      {/* Mobile sidebar toggle */}
+      <button
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        className="lg:hidden fixed top-4 left-4 z-50 bg-[#CC8899] text-[#FAEBD7] p-2 rounded-full shadow-lg"
+      >
+        {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+      </button>
+
+      {/* Sidebar */}
+      <aside className={`
+        fixed lg:static inset-y-0 left-0 z-40
+        w-72 bg-[#CC8899] p-6 flex flex-col
+        transform transition-transform duration-300
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+      `}>
+        {/* Logo */}
+        <div className="flex items-center gap-3 mb-8">
+          <div className="w-10 h-10 rounded-full bg-[#FAEBD7] flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-[#CC8899]" />
+          </div>
+          <span className="font-serif text-2xl font-semibold text-[#FAEBD7]">UNFOLD</span>
+        </div>
+
+        {/* User info */}
+        <div className="bg-[#FAEBD7]/10 rounded-2xl p-4 mb-6">
+          <p className="text-[#FAEBD7] font-medium">{userData.name}</p>
+          <p className="text-[#FAEBD7]/70 text-sm">{userData.email}</p>
+          <span className="inline-block mt-2 text-xs bg-[#FAEBD7]/20 text-[#FAEBD7] px-3 py-1 rounded-full">
+            {userData.goal}
+          </span>
+        </div>
+
+        {/* Mentors list */}
+        <div className="flex-1">
+          <p className="text-[#FAEBD7]/60 text-xs uppercase tracking-wide mb-4">Your Mentors</p>
+          <div className="space-y-3">
+            {mentors.map((mentor) => (
+              <button
+                key={mentor.name}
+                onClick={() => {
+                  setSelectedMentor(mentor.name)
+                  setSidebarOpen(false)
+                }}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                  selectedMentor === mentor.name
+                    ? 'bg-[#FAEBD7] text-[#CC8899]'
+                    : 'bg-[#FAEBD7]/10 text-[#FAEBD7] hover:bg-[#FAEBD7]/20'
+                }`}
+              >
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-serif font-semibold ${
+                  selectedMentor === mentor.name
+                    ? 'bg-[#CC8899] text-[#FAEBD7]'
+                    : 'bg-[#FAEBD7]/20 text-[#FAEBD7]'
+                }`}>
+                  {mentor.avatar}
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">{mentor.name}</p>
+                  <p className={`text-xs ${selectedMentor === mentor.name ? 'text-[#CC8899]/70' : 'text-[#FAEBD7]/60'}`}>
+                    {mentor.role}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Logout */}
+        <button
+          onClick={onLogout}
+          className="mt-6 w-full py-3 bg-[#FAEBD7]/10 text-[#FAEBD7] rounded-xl hover:bg-[#FAEBD7]/20 transition-colors text-sm"
+        >
+          Back to Home
+        </button>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 p-6 lg:p-12">
+        <div className="max-w-4xl mx-auto">
+          {/* Welcome header */}
+          <div className="bg-gradient-to-br from-[#CC8899]/10 to-[#E8B4C4]/10 rounded-3xl p-8 md:p-12 border border-[#CC8899]/20 mb-8">
+            <div className="flex items-start gap-4">
+              <div className="w-16 h-16 rounded-full bg-[#CC8899] flex items-center justify-center shrink-0">
+                <Sparkles className="w-8 h-8 text-[#FAEBD7]" />
+              </div>
+              <div>
+                <h1 className="font-serif text-3xl md:text-4xl font-semibold text-gray-800">
+                  Welcome, <span className="text-[#CC8899]">{userData.name.split(' ')[0]}!</span>
+                </h1>
+                <p className="mt-3 text-gray-600 leading-relaxed">
+                  Your AI Mentors are ready to help. Click the <strong>chat bubble</strong> in the bottom-right corner to begin your first session with our mentors.
+                </p>
+              </div>
+            </div>
+
+            {/* Quick stats */}
+            <div className="mt-8 grid grid-cols-3 gap-4">
+              <div className="bg-[#FAEBD7] rounded-xl p-4 text-center">
+                <p className="font-serif text-2xl font-bold text-[#CC8899]">0</p>
+                <p className="text-xs text-gray-500">Sessions Completed</p>
+              </div>
+              <div className="bg-[#FAEBD7] rounded-xl p-4 text-center">
+                <p className="font-serif text-2xl font-bold text-[#CC8899]">1</p>
+                <p className="text-xs text-gray-500">Current Level</p>
+              </div>
+              <div className="bg-[#FAEBD7] rounded-xl p-4 text-center">
+                <p className="font-serif text-2xl font-bold text-[#CC8899]">3</p>
+                <p className="text-xs text-gray-500">Mentors Available</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Selected mentor info */}
+          {selectedMentor && (
+            <div className="bg-[#FAEBD7] rounded-2xl p-6 border border-[#CC8899]/20 shadow-sm">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-16 h-16 rounded-full bg-[#CC8899] flex items-center justify-center text-2xl font-serif font-semibold text-[#FAEBD7]">
+                  {mentors.find(m => m.name === selectedMentor)?.avatar}
+                </div>
+                <div>
+                  <h2 className="font-serif text-2xl font-semibold text-gray-800">{selectedMentor}</h2>
+                  <p className="text-[#CC8899]">{mentors.find(m => m.name === selectedMentor)?.role}</p>
+                </div>
+              </div>
+              <p className="text-gray-600 mb-4">
+                <strong>Specialty:</strong> {mentors.find(m => m.name === selectedMentor)?.specialty}
+              </p>
+              <div className="bg-[#CC8899]/10 rounded-xl p-4">
+                <p className="text-gray-700 text-sm leading-relaxed">
+                  {selectedMentor === "Kristina" && (
+                    <>
+                      Kristina specializes in preparing you for high-stakes situations like job interviews and workplace conflicts. 
+                      She uses the &ldquo;Fail here, so you won&apos;t fail there&rdquo; philosophy to help you practice and improve.
+                    </>
+                  )}
+                  {selectedMentor === "Malik" && (
+                    <>
+                      Malik bridges cultural gaps and helps you understand the unwritten rules of professional environments. 
+                      He translates your casual communication into polished, professional language.
+                    </>
+                  )}
+                  {selectedMentor === "Assel" && (
+                    <>
+                      Assel is your guide to finding opportunities. From scholarships to job openings, 
+                      she helps you discover paths you never knew existed and turn your hobbies into income.
+                    </>
+                  )}
+                </p>
+              </div>
+
+              {/* Chat prompt */}
+              <div className="mt-6 p-4 bg-[#CC8899] rounded-xl text-[#FAEBD7] flex items-center gap-3">
+                <MessageSquare className="w-6 h-6 shrink-0" />
+                <p className="text-sm">
+                  <strong>Ready to start?</strong> Click the chat bubble in the bottom-right corner to talk with {selectedMentor}!
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}
+
+// ============== LANDING PAGE COMPONENTS ==============
 
 function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -81,9 +338,12 @@ function Navbar() {
           
           {/* CTA Button */}
           <div className="hidden md:block">
-            <button className="bg-[#CC8899] text-[#FAEBD7] px-5 py-2 rounded-full text-sm font-medium hover:bg-[#A86B7D] transition-colors shadow-sm">
+            <a 
+              href="#join"
+              className="bg-[#CC8899] text-[#FAEBD7] px-5 py-2 rounded-full text-sm font-medium hover:bg-[#A86B7D] transition-colors shadow-sm"
+            >
               Start Free Chat
-            </button>
+            </a>
           </div>
           
           {/* Mobile menu button */}
@@ -111,9 +371,12 @@ function Navbar() {
                 {item}
               </a>
             ))}
-            <button className="mt-4 w-full bg-[#CC8899] text-[#FAEBD7] px-5 py-2 rounded-full text-sm font-medium">
+            <a 
+              href="#join"
+              className="mt-4 block w-full bg-[#CC8899] text-[#FAEBD7] px-5 py-2 rounded-full text-sm font-medium text-center"
+            >
               Start Free Chat
-            </button>
+            </a>
           </div>
         )}
       </div>
@@ -152,13 +415,19 @@ function HeroSection() {
             </div>
             
             <div className="mt-8 flex flex-wrap gap-4">
-              <button className="bg-[#CC8899] text-[#FAEBD7] px-8 py-3 rounded-full font-medium hover:bg-[#A86B7D] transition-all shadow-lg hover:shadow-xl flex items-center gap-2">
+              <a 
+                href="#join"
+                className="bg-[#CC8899] text-[#FAEBD7] px-8 py-3 rounded-full font-medium hover:bg-[#A86B7D] transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
+              >
                 Get the Edge
                 <ArrowRight className="w-4 h-4" />
-              </button>
-              <button className="border-2 border-[#CC8899] text-[#CC8899] px-8 py-3 rounded-full font-medium hover:bg-[#CC8899]/10 transition-colors">
+              </a>
+              <a 
+                href="#demo"
+                className="border-2 border-[#CC8899] text-[#CC8899] px-8 py-3 rounded-full font-medium hover:bg-[#CC8899]/10 transition-colors"
+              >
                 Watch Impact Demo
-              </button>
+              </a>
             </div>
           </div>
           
@@ -619,7 +888,52 @@ function FAQSection() {
   )
 }
 
-function JoinSection() {
+function JoinSection({ onRegister }: { onRegister: (data: UserData) => void }) {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    goal: "Get my first job"
+  })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState("")
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    setError("")
+
+    try {
+      // Submit to Web3Forms
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          name: formData.name,
+          email: formData.email,
+          goal: formData.goal,
+          subject: `New Unfold Registration: ${formData.name}`,
+          from_name: "Unfold Website"
+        })
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        onRegister(formData)
+      } else {
+        setError("Something went wrong. Please try again.")
+      }
+    } catch (err) {
+      setError("Network error. Please try again.")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
     <section id="join" className="py-16 md:py-24 bg-[#FAEBD7]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -655,11 +969,14 @@ function JoinSection() {
             
             {/* Form */}
             <div className="bg-[#FAEBD7] rounded-2xl p-6 border border-[#CC8899]/20 shadow-lg">
-              <form className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
                   <input 
                     type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Your full name"
                     className="w-full px-4 py-3 rounded-xl border border-[#CC8899]/30 focus:border-[#CC8899] focus:ring-2 focus:ring-[#CC8899]/20 outline-none transition-all bg-white"
                   />
@@ -668,13 +985,20 @@ function JoinSection() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                   <input 
                     type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="your@email.com"
                     className="w-full px-4 py-3 rounded-xl border border-[#CC8899]/30 focus:border-[#CC8899] focus:ring-2 focus:ring-[#CC8899]/20 outline-none transition-all bg-white"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Goal</label>
-                  <select className="w-full px-4 py-3 rounded-xl border border-[#CC8899]/30 focus:border-[#CC8899] focus:ring-2 focus:ring-[#CC8899]/20 outline-none transition-all bg-white text-gray-600">
+                  <select 
+                    value={formData.goal}
+                    onChange={(e) => setFormData({ ...formData, goal: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl border border-[#CC8899]/30 focus:border-[#CC8899] focus:ring-2 focus:ring-[#CC8899]/20 outline-none transition-all bg-white text-gray-600"
+                  >
                     <option>Get my first job</option>
                     <option>Improve communication skills</option>
                     <option>Negotiate better salary</option>
@@ -682,12 +1006,27 @@ function JoinSection() {
                     <option>Build professional network</option>
                   </select>
                 </div>
+
+                {error && (
+                  <p className="text-red-500 text-sm">{error}</p>
+                )}
+
                 <button 
                   type="submit"
-                  className="w-full bg-[#CC8899] text-[#FAEBD7] py-3 rounded-xl font-medium hover:bg-[#A86B7D] transition-colors shadow-md flex items-center justify-center gap-2"
+                  disabled={isSubmitting}
+                  className="w-full bg-[#CC8899] text-[#FAEBD7] py-3 rounded-xl font-medium hover:bg-[#A86B7D] transition-colors shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Begin Your Climb
-                  <ArrowRight className="w-4 h-4" />
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-[#FAEBD7]/30 border-t-[#FAEBD7] rounded-full animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      Begin Your Climb
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </form>
             </div>
@@ -699,6 +1038,14 @@ function JoinSection() {
 }
 
 function Footer() {
+  const [showInstagramMenu, setShowInstagramMenu] = useState(false)
+
+  const instagramHandles = [
+    { handle: "@aivwers", url: "https://instagram.com/aivwers" },
+    { handle: "@wirxesss", url: "https://instagram.com/wirxesss" },
+    { handle: "@hahnnm_3", url: "https://instagram.com/hahnnm_3" }
+  ]
+
   return (
     <footer className="py-12 bg-[#FAEBD7] border-t border-[#CC8899]/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -723,17 +1070,32 @@ function Footer() {
             ))}
           </div>
           
-          {/* Social links placeholder */}
-          <div className="flex items-center gap-4">
-            <div className="w-8 h-8 rounded-full bg-[#CC8899]/10 flex items-center justify-center hover:bg-[#CC8899]/20 transition-colors cursor-pointer">
-              <span className="text-[#CC8899] text-xs">IN</span>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-[#CC8899]/10 flex items-center justify-center hover:bg-[#CC8899]/20 transition-colors cursor-pointer">
-              <span className="text-[#CC8899] text-xs">TG</span>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-[#CC8899]/10 flex items-center justify-center hover:bg-[#CC8899]/20 transition-colors cursor-pointer">
-              <span className="text-[#CC8899] text-xs">IG</span>
-            </div>
+          {/* Instagram only */}
+          <div className="relative">
+            <button
+              onClick={() => setShowInstagramMenu(!showInstagramMenu)}
+              className="w-10 h-10 rounded-full bg-[#CC8899]/10 flex items-center justify-center hover:bg-[#CC8899]/20 transition-colors"
+            >
+              <Instagram className="w-5 h-5 text-[#CC8899]" />
+            </button>
+
+            {/* Instagram dropdown menu */}
+            {showInstagramMenu && (
+              <div className="absolute bottom-12 right-0 bg-white rounded-xl shadow-lg border border-[#CC8899]/20 py-2 min-w-[160px]">
+                <p className="px-4 py-1 text-xs text-gray-500 uppercase tracking-wide">Follow us</p>
+                {instagramHandles.map((ig) => (
+                  <a
+                    key={ig.handle}
+                    href={ig.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-[#CC8899]/10 hover:text-[#CC8899] transition-colors"
+                  >
+                    {ig.handle}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         
